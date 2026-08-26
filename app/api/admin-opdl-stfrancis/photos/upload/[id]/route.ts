@@ -13,19 +13,26 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const file = formData.get("file") as File | null;
   if (!file) return NextResponse.json({ error: "No file provided" }, { status: 400 });
 
-  const raw = Buffer.from(await file.arrayBuffer());
-  const isHeic = file.type === "image/heic" || file.type === "image/heif"
-    || file.name.toLowerCase().endsWith(".heic")
-    || file.name.toLowerCase().endsWith(".heif");
-
+  // Convert to JPEG
   let jpeg: Buffer;
-  if (isHeic) {
-    // heic-convert is pure JS/WASM — works on Vercel without native libs
-    const converted = await heicConvert({ buffer: raw.buffer, format: "JPEG", quality: 0.9 });
-    jpeg = Buffer.from(converted);
-  } else {
-    // sharp handles JPEG/PNG/WebP; .rotate() auto-corrects EXIF orientation
-    jpeg = await sharp(raw).rotate().jpeg({ quality: 90 }).toBuffer();
+  try {
+    const arrayBuffer = await file.arrayBuffer();
+    const raw = Buffer.from(arrayBuffer);
+    const isHeic = file.type === "image/heic" || file.type === "image/heif"
+      || file.name.toLowerCase().endsWith(".heic")
+      || file.name.toLowerCase().endsWith(".heif");
+
+    if (isHeic) {
+      // heic-convert types say ArrayBufferLike but internally requires an iterable (Buffer/Uint8Array)
+      const converted = await heicConvert({ buffer: raw as unknown as ArrayBuffer, format: "JPEG", quality: 0.9 });
+      jpeg = Buffer.from(converted);
+    } else {
+      // sharp handles JPEG/PNG/WebP; .rotate() auto-corrects EXIF orientation
+      jpeg = await sharp(raw).rotate().jpeg({ quality: 90 }).toBuffer();
+    }
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    return NextResponse.json({ error: `Image processing failed: ${msg}` }, { status: 422 });
   }
 
   const filename = `${id}-${Date.now()}.jpg`;

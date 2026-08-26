@@ -122,12 +122,12 @@ export default function LocationRow({ loc, showNeighborhood = true }: Props) {
               href={mapsUrl}
               target="_blank"
               rel="noopener noreferrer"
-              style={{ fontSize: 13, color: "#5a3a1a", fontWeight: 500, textDecoration: "none" }}
+              style={{ fontSize: 13, color: "#5a3a1a", fontWeight: 600, textDecoration: "none" }}
             >
               ⭐ {loc.google_rating.toFixed(1)}
             </a>
           ) : (
-            <span style={{ fontSize: 13, color: "#5a3a1a", fontWeight: 500 }}>
+            <span style={{ fontSize: 13, color: "#5a3a1a", fontWeight: 600 }}>
               ⭐ {loc.google_rating.toFixed(1)}
             </span>
           )

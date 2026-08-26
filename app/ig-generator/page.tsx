@@ -6,7 +6,7 @@ export const revalidate = 0;
 export default async function IGGeneratorPage() {
   const { data } = await supabaseAdmin
     .from("locations")
-    .select("id, name, neighborhood, borough, location_type, google_rating, google_review_count, notes, review, days_open, mentions, instagram, photo_url")
+    .select("id, name, neighborhood, borough, location_type, google_rating, google_review_count, notes, review, days_open, mentions, instagram, photo_url, roll_style, gluten_free, dairy_free, vegan, formatted_address")
     .eq("visible", true)
     .order("name");
 
@@ -28,6 +28,11 @@ export default async function IGGeneratorPage() {
       featured_by: mentions.length > 0 ? mentions : null,
       instagram: (r.instagram || "") as string,
       photo_url: (r.photo_url || null) as string | null,
+      roll_style: (r.roll_style || null) as string | null,
+      gluten_free: !!r.gluten_free,
+      dairy_free: !!r.dairy_free,
+      vegan: !!r.vegan,
+      address: (r.formatted_address || null) as string | null,
     };
   });
 

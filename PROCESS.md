@@ -152,3 +152,92 @@ Write it so the next instance can pick up immediately.
 ## Subagents
 
 Use subagents to keep the main context clean. Offload research, exploration, and parallel work. One task per subagent.
+
+---
+
+## Adding a New Spot
+
+Follow these steps in order every time a new location is added to the map.
+
+### 1. Research
+Before writing any code, confirm:
+- Full name and any `display_name` variant (e.g. "Ole & Steen — Tribeca")
+- Exact street address
+- Latitude / longitude (use Google Maps — right-click → copy coordinates)
+- Borough + neighborhood
+- Website URL
+- Instagram handle
+- `location_type`: `"Bakery"`, `"Café"`, `"Patisserie"`, etc.
+- Whether it's a permanent brick-and-mortar or a pop-up (pop-ups go in `pop_ups`, not `locations`)
+
+### 2. Insert into DB
+Create a script at `scripts/add-<slug>.ts` following the pattern in `scripts/add-ole-steen-tribeca.ts`.
+
+Required fields:
+```ts
+{
+  name, display_name,
+  latitude, longitude,
+  neighborhood, borough,
+  location_type,
+  formatted_address,
+  website, instagram,
+  status: "open",
+  visible: true,
+}
+```
+
+Run: `npx tsx --env-file=.env.local scripts/add-<slug>.ts`
+
+### 3. Pull Google data
+Run in sequence — each script targets rows with missing data, so new spots are picked up automatically:
+
+```bash
+npx tsx --env-file=.env.local scripts/enrich-google-places.ts  # place_id, rating, hours
+npx tsx --env-file=.env.local scripts/enrich-review-count.ts   # review count
+npx tsx --env-file=.env.local scripts/fetch-google-photos.ts   # up to 10 photos
+```
+
+After running, **verify the Google match is correct** — the nearby-search can match the wrong place if coordinates are imprecise or the name is generic. If the match looks wrong, null out `google_place_id`, `google_rating`, `google_hours`, and `google_photos` via a one-off script.
+
+### 4. Write notes and review text
+Two separate text fields — both required:
+
+**`notes`** — 1–2 sentences, plain voice. Appears in the IG generator and location page. What makes the roll distinctive, price if noteworthy, any standout context (pedigree, vibe, dietary).
+
+**`review`** — A single pull-quote style sentence in double quotes. Same punchy editorial voice as the rest of the DB. Describes the eating experience specifically — texture, glaze, what sets it apart. Example: `"Dense and gooey with a delicious, thick layer of frosting — a charming neighbourhood café where everything is made from scratch."`
+
+Update both via script or the admin panel.
+
+### 5. Admin panel — photos & attributes
+
+Go to `/admin-opdl-stfrancis`:
+
+- **Photos tab:** select the best photo from the Google set (or upload a manual one), set the focal-point crop position
+- **Categorize tab:** set `roll_style`, `frosting_types`, dietary flags (`gluten_free`, `vegan`, `dairy_free`), `price_approx`
+
+Don't mark the spot done until photos and roll style are set — cards without photos look broken.
+
+### 6. Update guides
+Check every guide that covers the spot's borough and neighborhood:
+
+**In `app/guides/[slug]/page.tsx`:**
+
+1. **Borough guide** (e.g. `best-cinnamon-rolls-brooklyn`) — add a `{ type: "spot", name: "..." }` entry if it's strong enough to feature, or it will appear automatically in the `{ type: "more" }` section if the borough filter matches
+2. **Neighborhood guide** — if one exists (e.g. `best-cinnamon-rolls-fort-greene`), add the spot. If no neighborhood guide exists yet and there are now ≥ 2 spots in that neighborhood, consider creating one.
+3. **NYC flagship guide** (`best-cinnamon-rolls-nyc`) — add only if it's a top-tier spot worth calling out explicitly
+4. **Dietary guides** — if `gluten_free` or `vegan`, check `best-gluten-free-cinnamon-rolls-nyc` and `best-vegan-cinnamon-rolls-nyc`
+
+Guides that use `{ type: "more" }` pull from the DB by borough/neighborhood/dietary filter automatically — verify the spot's `neighborhood` and `borough` fields exactly match what the guide config uses.
+
+### 7. Sitemap & routes
+- The spot's `/locations/[slug]` page is generated dynamically — no action needed
+- If a new neighborhood guide was created, add it to:
+  - `GUIDE_LABELS` and `RELATED` in `app/guides/[slug]/page.tsx`
+  - The guides index at `app/guides/page.tsx`
+  - `app/sitemap.ts`
+
+### 8. Final check
+- Visit `/locations/[slug]` — confirm photo, name, neighborhood, roll style, and price all look right
+- Visit any updated guide pages — confirm the spot appears in the right section
+- Spot-check the map pin lands in the right place

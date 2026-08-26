@@ -112,7 +112,7 @@ export default function PhotoPickerClient({ locations }: { locations: LocationWi
         setLocationStates((p) => ({
           ...p,
           [loc.id]: {
-            ...(p[loc.id] ?? { google_photos: loc.google_photos }),
+            ...(p[loc.id] ?? { google_photos: loc.google_photos, object_position: loc.object_position ?? "center center" }),
             photo_url: isSelected ? null : url,
             photo_source: isSelected ? null : source,
           } as LocationState,
@@ -141,7 +141,7 @@ export default function PhotoPickerClient({ locations }: { locations: LocationWi
         setLocationStates((p) => ({
           ...p,
           [loc.id]: {
-            ...(p[loc.id] ?? { google_photos: loc.google_photos }),
+            ...(p[loc.id] ?? { google_photos: loc.google_photos, object_position: loc.object_position ?? "center center" }),
             photo_url: data.photo_url,
             photo_source: "own",
           } as LocationState,
@@ -214,7 +214,7 @@ export default function PhotoPickerClient({ locations }: { locations: LocationWi
             const isSelecting = loadingSelect[loc.id];
             const isCropping = loadingCrop[loc.id];
             const isLoading = isRefreshing || isSelecting || isUploading || isCropping;
-            const currentPos = pendingCrop[loc.id] ?? state.object_position;
+            const currentPos = pendingCrop[loc.id] ?? state.object_position ?? "center center";
             const hasPendingCrop = loc.id in pendingCrop;
             const googlePhotos = state.google_photos ?? [];
             const ownPhoto = state.photo_source === "own" ? state.photo_url : null;

@@ -36,6 +36,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/guides/best-cinnamon-rolls-williamsburg`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.8 },
     { url: `${base}/guides/best-cinnamon-rolls-prospect-heights`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.75 },
     { url: `${base}/guides/best-cinnamon-rolls-brooklyn-heights`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.75 },
+    { url: `${base}/guides/best-cinnamon-rolls-bed-stuy`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.75 },
+    { url: `${base}/guides/best-cinnamon-rolls-park-slope`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.75 },
+    { url: `${base}/guides/best-cinnamon-rolls-south-slope`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.75 },
+    { url: `${base}/guides/best-cinnamon-rolls-carroll-gardens`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.75 },
+    { url: `${base}/guides/best-value-cinnamon-rolls-nyc`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.8 },
     { url: `${base}/guides/best-gluten-free-cinnamon-rolls-nyc`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.8 },
     { url: `${base}/guides/best-vegan-cinnamon-rolls-nyc`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.8 },
     // Utility pages

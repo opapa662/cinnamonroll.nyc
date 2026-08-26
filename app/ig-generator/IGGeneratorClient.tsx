@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { toPng } from "html-to-image";
+import { CAROUSELS } from "./carousel-data";
+import { CarouselSlideCard } from "./CarouselCard";
 
 const LOGO_URL = "/icon.png";
 
@@ -32,9 +35,31 @@ export interface Spot {
   featured_by: string[] | null;
   instagram: string;
   photo_url: string | null;
+  roll_style: string | null;
+  gluten_free: boolean;
+  dairy_free: boolean;
+  vegan: boolean;
+  address: string | null;
 }
 
-function IGCard({ spot }: { spot: Spot }) {
+interface PhotoCrop {
+  x: number;
+  y: number;
+  zoom: number;
+}
+
+const DEFAULT_CROP: PhotoCrop = { x: 50, y: 50, zoom: 1 };
+
+function IGCard({
+  spot,
+  photoCrop,
+  onPhotoClick,
+}: {
+  spot: Spot;
+  photoCrop?: PhotoCrop;
+  onPhotoClick?: (x: number, y: number) => void;
+}) {
+  const crop = photoCrop ?? DEFAULT_CROP;
   const metaParts: React.ReactNode[] = [];
 
   if (spot.rating) {
@@ -70,7 +95,7 @@ function IGCard({ spot }: { spot: Spot }) {
     <div
       style={{
         width: 1080,
-        height: 1080,
+        height: 1440,
         background: B.cream,
         fontFamily: "Inter, system-ui, sans-serif",
         color: B.darkBrown,
@@ -99,9 +124,7 @@ function IGCard({ spot }: { spot: Spot }) {
             crossOrigin="anonymous"
             style={{ width: 46, height: 46, borderRadius: 10, objectFit: "cover" }}
           />
-          <div
-            style={{ fontWeight: 600, fontSize: 23, color: B.cream, letterSpacing: "0.8px" }}
-          >
+          <div style={{ fontWeight: 600, fontSize: 23, color: B.cream, letterSpacing: "0.8px" }}>
             cinnamonrolls.nyc
           </div>
         </div>
@@ -122,30 +145,69 @@ function IGCard({ spot }: { spot: Spot }) {
       <div
         style={{
           width: "100%",
-          height: 510,
+          height: 680,
           background: B.photoBg,
           position: "relative",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
           overflow: "hidden",
           flexShrink: 0,
         }}
       >
         {spot.photo_url ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={spot.photo_url}
-            alt=""
-            crossOrigin="anonymous"
-            style={{ width: "100%", height: "100%", objectFit: "cover" }}
-          />
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={spot.photo_url}
+              alt=""
+              crossOrigin="anonymous"
+              style={{
+                width: "100%",
+                height: "100%",
+                objectFit: "cover",
+                objectPosition: `${crop.x}% ${crop.y}%`,
+                transform: `scale(${crop.zoom})`,
+                transformOrigin: `${crop.x}% ${crop.y}%`,
+                display: "block",
+              }}
+            />
+            {onPhotoClick && (
+              <>
+                <div
+                  style={{ position: "absolute", inset: 0, cursor: "crosshair", zIndex: 1 }}
+                  onClick={(e) => {
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    const x = Math.round(((e.clientX - rect.left) / rect.width) * 100);
+                    const y = Math.round(((e.clientY - rect.top) / rect.height) * 100);
+                    onPhotoClick(x, y);
+                  }}
+                />
+                <div
+                  style={{
+                    position: "absolute",
+                    left: `${crop.x}%`,
+                    top: `${crop.y}%`,
+                    transform: "translate(-50%, -50%)",
+                    width: 18,
+                    height: 18,
+                    borderRadius: "50%",
+                    background: "rgba(255,255,255,0.9)",
+                    border: "2.5px solid #8B4513",
+                    boxShadow: "0 1px 4px rgba(0,0,0,0.5)",
+                    pointerEvents: "none",
+                    zIndex: 2,
+                  }}
+                />
+              </>
+            )}
+          </>
         ) : (
           <div
             style={{
               display: "flex",
               flexDirection: "column",
               alignItems: "center",
+              justifyContent: "center",
+              width: "100%",
+              height: "100%",
               gap: 12,
               color: B.midBrown,
               fontSize: 22,
@@ -160,6 +222,7 @@ function IGCard({ spot }: { spot: Spot }) {
             Cinnamon roll photo
           </div>
         )}
+        {/* Location badge — always on top */}
         <div
           style={{
             position: "absolute",
@@ -172,6 +235,7 @@ function IGCard({ spot }: { spot: Spot }) {
             fontSize: 26,
             fontWeight: 500,
             letterSpacing: "0.7px",
+            zIndex: 3,
           }}
         >
           {spot.neighborhood} · {spot.borough}
@@ -181,7 +245,7 @@ function IGCard({ spot }: { spot: Spot }) {
       {/* Content */}
       <div
         style={{
-          padding: "26px 44px 30px",
+          padding: "36px 48px 42px",
           flex: 1,
           display: "flex",
           flexDirection: "column",
@@ -189,101 +253,142 @@ function IGCard({ spot }: { spot: Spot }) {
           minHeight: 0,
         }}
       >
+        {/* Name + rating + address grouped — stay close together */}
         <div>
-          <div
-            style={{ fontSize: 50, fontWeight: 700, lineHeight: 1.1, marginBottom: 22 }}
-          >
+          <div style={{ fontSize: 66, fontWeight: 700, lineHeight: 1.05, marginBottom: 18 }}>
             {spot.name}
           </div>
           {metaParts.length > 0 && (
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                fontSize: 24,
-                color: B.midBrown,
-                marginBottom: 32,
-              }}
-            >
+            <div style={{ display: "flex", alignItems: "center", fontSize: 30, color: B.midBrown, marginBottom: spot.address ? 10 : 0 }}>
               {metaParts}
             </div>
           )}
-          <div
-            style={{
-              display: "flex",
-              gap: 14,
-              alignItems: "flex-start",
-              marginBottom: spot.review ? 14 : 0,
-            }}
-          >
-            {spot.type && (
-              <div
-                style={{
-                  fontSize: 17,
-                  fontWeight: 600,
-                  textTransform: "uppercase",
-                  letterSpacing: "1.2px",
-                  color: B.saddleBrown,
-                  background: B.warmTan,
-                  padding: "6px 16px",
-                  borderRadius: 6,
-                  whiteSpace: "nowrap",
-                  flexShrink: 0,
-                  marginTop: 3,
-                }}
-              >
-                {spot.type}
-              </div>
-            )}
-            <div style={{ fontSize: 26, lineHeight: 1.45 }}>{spot.notes}</div>
-          </div>
-          {spot.review && (
-            <div
-              style={{
-                fontSize: 24,
-                fontStyle: "italic",
-                color: B.midBrown,
-                lineHeight: 1.5,
-              }}
-            >
-              &ldquo;{spot.review.replace(/^[""'"]+|[""'"]+$/g, "").trim()}&rdquo;
+          {spot.address && (
+            <div style={{ fontSize: 22, color: B.lightBrown, letterSpacing: "0.2px" }}>
+              {spot.address}
             </div>
           )}
         </div>
 
-        {spot.featured_by && spot.featured_by.length > 0 && (
-          <div>
-            <div style={{ height: 1.5, background: B.divider, marginBottom: 18 }} />
+        {/* Type chip + notes */}
+        <div style={{ display: "flex", gap: 16, alignItems: "flex-start" }}>
+          {spot.type && (
             <div
-              style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}
+              style={{
+                fontSize: 20,
+                fontWeight: 600,
+                textTransform: "uppercase",
+                letterSpacing: "1.2px",
+                color: B.saddleBrown,
+                background: B.warmTan,
+                padding: "8px 20px",
+                borderRadius: 6,
+                whiteSpace: "nowrap",
+                flexShrink: 0,
+                marginTop: 5,
+              }}
             >
-              <div
-                style={{
-                  fontSize: 16,
-                  textTransform: "uppercase",
-                  letterSpacing: 2,
-                  color: B.lightBrown,
-                  fontWeight: 500,
-                }}
-              >
-                Featured by
-              </div>
-              {spot.featured_by.map((m) => (
-                <div
-                  key={m}
-                  style={{
-                    display: "inline-flex",
-                    fontSize: 22,
-                    fontWeight: 600,
-                    color: B.saddleBrown,
-                    background: B.featuredBg,
-                    padding: "8px 24px",
-                    borderRadius: 40,
-                  }}
-                >
-                  {m}
-                </div>
-              ))}
+              {spot.type}
+            </div>
+          )}
+          <div style={{ fontSize: 32, lineHeight: 1.45 }}>{spot.notes}</div>
+        </div>
+
+        {/* Review quote */}
+        {spot.review && (
+          <div style={{ fontSize: 28, fontStyle: "italic", color: B.midBrown, lineHeight: 1.5 }}>
+            &ldquo;{spot.review.replace(/^[""'"]+|[""'"]+$/g, "").trim()}&rdquo;
+          </div>
+        )}
+
+        {(spot.roll_style || spot.gluten_free || spot.dairy_free || spot.vegan || (spot.featured_by && spot.featured_by.length > 0)) && (
+          <div>
+            <div style={{ height: 2, background: B.divider, marginBottom: 22 }} />
+            <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+              {spot.roll_style && (
+                <>
+                  <div
+                    style={{
+                      fontSize: 20,
+                      textTransform: "uppercase",
+                      letterSpacing: 2,
+                      color: B.lightBrown,
+                      fontWeight: 500,
+                    }}
+                  >
+                    Roll style
+                  </div>
+                  <div
+                    style={{
+                      display: "inline-flex",
+                      fontSize: 26,
+                      fontWeight: 600,
+                      color: B.saddleBrown,
+                      background: B.warmTan,
+                      padding: "10px 28px",
+                      borderRadius: 40,
+                    }}
+                  >
+                    {spot.roll_style}
+                  </div>
+                </>
+              )}
+              {(spot.gluten_free || spot.dairy_free || spot.vegan) && (
+                <>
+                  {[
+                    spot.gluten_free && "Gluten-free",
+                    spot.dairy_free && "Dairy-free",
+                    spot.vegan && "Vegan",
+                  ].filter(Boolean).map((label) => (
+                    <div
+                      key={label as string}
+                      style={{
+                        display: "inline-flex",
+                        fontSize: 26,
+                        fontWeight: 600,
+                        color: "#166534",
+                        background: "#dcfce7",
+                        padding: "10px 28px",
+                        borderRadius: 40,
+                      }}
+                    >
+                      {label}
+                    </div>
+                  ))}
+                </>
+              )}
+              {spot.featured_by && spot.featured_by.length > 0 && (
+                <>
+                  <div
+                    style={{
+                      fontSize: 20,
+                      textTransform: "uppercase",
+                      letterSpacing: 2,
+                      color: B.lightBrown,
+                      fontWeight: 500,
+                      marginLeft: 0,
+                    }}
+                  >
+                    Featured by
+                  </div>
+                  {spot.featured_by.map((m) => (
+                    <div
+                      key={m}
+                      style={{
+                        display: "inline-flex",
+                        fontSize: 26,
+                        fontWeight: 600,
+                        color: B.saddleBrown,
+                        background: B.featuredBg,
+                        padding: "10px 28px",
+                        borderRadius: 40,
+                      }}
+                    >
+                      {m}
+                    </div>
+                  ))}
+                </>
+              )}
             </div>
           </div>
         )}
@@ -292,17 +397,44 @@ function IGCard({ spot }: { spot: Spot }) {
   );
 }
 
+type Mode = "spot" | "carousel";
+
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
 export default function IGGeneratorClient({ spots }: { spots: Spot[] }) {
+  const [mode, setMode] = useState<Mode>("spot");
+
+  // Spot card state
   const [selectedId, setSelectedId] = useState(spots[0]?.id ?? "");
+  const [photoCrop, setPhotoCrop] = useState<PhotoCrop>(DEFAULT_CROP);
+
+  // Carousel state
+  const [selectedCarouselId, setSelectedCarouselId] = useState(CAROUSELS[0].id);
+  const [slideIndex, setSlideIndex] = useState(0);
+  const [exportSlideIndex, setExportSlideIndex] = useState(0);
+  const [captionCopied, setCaptionCopied] = useState(false);
+
   const [exporting, setExporting] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const previewRef = useRef<HTMLDivElement>(null);
   const exportRef = useRef<HTMLDivElement>(null);
 
   const selectedSpot = spots.find((s) => s.id === selectedId) ?? spots[0] ?? null;
+  const selectedCarousel = CAROUSELS.find((c) => c.id === selectedCarouselId) ?? CAROUSELS[0];
+
+  // Reset crop when spot changes
+  useEffect(() => {
+    setPhotoCrop(DEFAULT_CROP);
+  }, [selectedId]);
+
+  // Reset slide index when carousel changes
+  useEffect(() => {
+    setSlideIndex(0);
+  }, [selectedCarouselId]);
 
   // Scale the preview card to fit the container
   useEffect(() => {
+    const cardHeight = mode === "carousel" ? 1350 : 1440;
     function resize() {
       if (!wrapperRef.current || !previewRef.current) return;
       const w = wrapperRef.current.clientWidth;
@@ -310,30 +442,24 @@ export default function IGGeneratorClient({ spots }: { spots: Spot[] }) {
       const scale = w / 1080;
       previewRef.current.style.transform = `scale(${scale})`;
       previewRef.current.style.transformOrigin = "top left";
-      wrapperRef.current.style.height = `${1080 * scale}px`;
+      wrapperRef.current.style.height = `${cardHeight * scale}px`;
     }
     resize();
-    // Small delay for initial layout
     const t = setTimeout(resize, 100);
     window.addEventListener("resize", resize);
     return () => {
       clearTimeout(t);
       window.removeEventListener("resize", resize);
     };
-  }, []);
+  }, [mode]);
 
-  async function handleExport() {
+  // ── Export: single spot card ───────────────────────────────────────────────
+  async function handleExportSpot() {
     if (!selectedSpot || !exportRef.current) return;
     setExporting(true);
     try {
-      const dataUrl = await toPng(exportRef.current, {
-        width: 1080,
-        height: 1080,
-        pixelRatio: 1,
-        skipFonts: false,
-      });
+      const dataUrl = await toPng(exportRef.current, { width: 1080, height: 1440, pixelRatio: 1 });
       const a = document.createElement("a");
-      const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
       a.download = `${slug(selectedSpot.name)}-${slug(selectedSpot.neighborhood)}-ig.png`;
       a.href = dataUrl;
       a.click();
@@ -345,6 +471,55 @@ export default function IGGeneratorClient({ spots }: { spots: Spot[] }) {
     }
   }
 
+  // ── Export: single carousel slide ─────────────────────────────────────────
+  async function handleExportSlide(index: number) {
+    if (!exportRef.current) return;
+    setExporting(true);
+    flushSync(() => setExportSlideIndex(index));
+    try {
+      await new Promise((r) => setTimeout(r, 80));
+      const dataUrl = await toPng(exportRef.current, { width: 1080, height: 1350, pixelRatio: 1 });
+      const a = document.createElement("a");
+      a.download = `${selectedCarousel.id}-${String(index + 1).padStart(2, "0")}.png`;
+      a.href = dataUrl;
+      a.click();
+    } catch (e) {
+      console.error("Export failed:", e);
+      alert("Export failed — check the console for details.");
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  // ── Export: all carousel slides ────────────────────────────────────────────
+  async function handleExportAll() {
+    if (!exportRef.current) return;
+    setExporting(true);
+    try {
+      for (let i = 0; i < selectedCarousel.slides.length; i++) {
+        flushSync(() => setExportSlideIndex(i));
+        await new Promise((r) => setTimeout(r, 120));
+        const dataUrl = await toPng(exportRef.current, { width: 1080, height: 1350, pixelRatio: 1 });
+        const a = document.createElement("a");
+        a.download = `${selectedCarousel.id}-${String(i + 1).padStart(2, "0")}.png`;
+        a.href = dataUrl;
+        a.click();
+        await new Promise((r) => setTimeout(r, 250));
+      }
+    } catch (e) {
+      console.error("Export all failed:", e);
+      alert("Export failed — check the console for details.");
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  async function copyCaption() {
+    await navigator.clipboard.writeText(selectedCarousel.caption);
+    setCaptionCopied(true);
+    setTimeout(() => setCaptionCopied(false), 2000);
+  }
+
   if (spots.length === 0) {
     return (
       <div style={{ padding: 40, color: B.midBrown, fontFamily: "Inter, sans-serif" }}>
@@ -352,6 +527,23 @@ export default function IGGeneratorClient({ spots }: { spots: Spot[] }) {
       </div>
     );
   }
+
+  const hasPhoto = !!selectedSpot?.photo_url;
+  const totalSlides = selectedCarousel.slides.length;
+  const currentSlide = selectedCarousel.slides[slideIndex];
+
+  const tabStyle = (active: boolean): React.CSSProperties => ({
+    padding: "8px 22px",
+    fontSize: 13,
+    fontWeight: 600,
+    fontFamily: "inherit",
+    border: "none",
+    borderRadius: 8,
+    cursor: "pointer",
+    background: active ? B.darkBrown : "transparent",
+    color: active ? B.cream : B.midBrown,
+    transition: "background 0.15s, color 0.15s",
+  });
 
   return (
     <div style={{ minHeight: "100vh", background: B.cream, fontFamily: "Inter, system-ui, sans-serif" }}>
@@ -392,93 +584,429 @@ export default function IGGeneratorClient({ spots }: { spots: Spot[] }) {
 
       {/* Main content */}
       <div style={{ maxWidth: 900, margin: "0 auto", padding: "28px 32px 48px" }}>
-        {/* Dropdown */}
-        <div style={{ marginBottom: 20 }}>
-          <label
-            htmlFor="spot-select"
-            style={{ display: "block", fontSize: 12, fontWeight: 600, color: B.midBrown, marginBottom: 8, textTransform: "uppercase", letterSpacing: "1px" }}
-          >
-            Select spot
-          </label>
-          <select
-            id="spot-select"
-            value={selectedId}
-            onChange={(e) => setSelectedId(e.target.value)}
-            style={{
-              width: "100%",
-              padding: "10px 14px",
-              border: `1.5px solid ${B.divider}`,
-              borderRadius: 10,
-              background: "#fff",
-              fontSize: 15,
-              fontFamily: "inherit",
-              color: B.darkBrown,
-              outline: "none",
-              cursor: "pointer",
-              appearance: "auto",
-            }}
-          >
-            {spots.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name} — {s.neighborhood}, {s.borough}
-              </option>
-            ))}
-          </select>
-        </div>
 
-        {/* Preview */}
+        {/* Mode toggle */}
         <div
-          ref={wrapperRef}
           style={{
-            borderRadius: 16,
-            overflow: "hidden",
-            border: `1px solid ${B.divider}`,
-            marginBottom: 16,
-            background: B.cream,
+            display: "inline-flex",
+            background: B.warmTan,
+            borderRadius: 10,
+            padding: 4,
+            marginBottom: 24,
+            gap: 2,
           }}
         >
-          <div ref={previewRef} style={{ width: 1080, height: 1080 }}>
-            {selectedSpot && <IGCard spot={selectedSpot} />}
-          </div>
+          <button style={tabStyle(mode === "spot")} onClick={() => setMode("spot")}>
+            Spot Card
+          </button>
+          <button style={tabStyle(mode === "carousel")} onClick={() => setMode("carousel")}>
+            Carousel Slide
+          </button>
         </div>
 
-        {/* Export button */}
-        <button
-          onClick={handleExport}
-          disabled={exporting || !selectedSpot}
-          style={{
-            width: "100%",
-            padding: "14px 0",
-            background: exporting ? B.midBrown : B.darkBrown,
-            color: B.cream,
-            border: "none",
-            borderRadius: 12,
-            fontSize: 14,
-            fontWeight: 600,
-            cursor: exporting ? "not-allowed" : "pointer",
-            fontFamily: "inherit",
-            letterSpacing: "0.5px",
-            transition: "background 0.2s",
-          }}
-        >
-          {exporting
-            ? "Exporting..."
-            : `Export "${selectedSpot?.name}" as 1080×1080 PNG`}
-        </button>
+        {/* ── SPOT CARD MODE ───────────────────────────────────────────────── */}
+        {mode === "spot" && (
+          <>
+            <div style={{ marginBottom: 20 }}>
+              <label
+                htmlFor="spot-select"
+                style={{ display: "block", fontSize: 12, fontWeight: 600, color: B.midBrown, marginBottom: 8, textTransform: "uppercase", letterSpacing: "1px" }}
+              >
+                Select spot
+              </label>
+              <select
+                id="spot-select"
+                value={selectedId}
+                onChange={(e) => setSelectedId(e.target.value)}
+                style={{
+                  width: "100%",
+                  padding: "10px 14px",
+                  border: `1.5px solid ${B.divider}`,
+                  borderRadius: 10,
+                  background: "#fff",
+                  fontSize: 15,
+                  fontFamily: "inherit",
+                  color: B.darkBrown,
+                  outline: "none",
+                  cursor: "pointer",
+                  appearance: "auto",
+                }}
+              >
+                {spots.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name} — {s.neighborhood}, {s.borough}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Preview */}
+            <div
+              ref={wrapperRef}
+              style={{
+                borderRadius: 16,
+                overflow: "hidden",
+                border: `1px solid ${B.divider}`,
+                marginBottom: 12,
+                background: B.cream,
+              }}
+            >
+              <div ref={previewRef} style={{ width: 1080, height: 1440 }}>
+                {selectedSpot && (
+                  <IGCard
+                    spot={selectedSpot}
+                    photoCrop={photoCrop}
+                    onPhotoClick={hasPhoto ? (x, y) => setPhotoCrop((p) => ({ ...p, x, y })) : undefined}
+                  />
+                )}
+              </div>
+            </div>
+
+            {/* Photo crop controls */}
+            {hasPhoto && (
+              <div
+                style={{
+                  marginBottom: 12,
+                  padding: "12px 16px",
+                  background: "#fff",
+                  borderRadius: 10,
+                  border: `1px solid ${B.divider}`,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 20,
+                }}
+              >
+                <div style={{ flexShrink: 0 }}>
+                  <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.07em", textTransform: "uppercase", color: B.midBrown, marginBottom: 2 }}>
+                    Focal point
+                  </div>
+                  <div style={{ fontSize: 12, fontFamily: "monospace", color: B.darkBrown }}>
+                    {photoCrop.x}% · {photoCrop.y}%
+                  </div>
+                  <div style={{ fontSize: 10, color: B.midBrown, marginTop: 2 }}>click photo ↑</div>
+                </div>
+                <div style={{ width: 1, alignSelf: "stretch", background: B.divider }} />
+                <div style={{ flex: 1, display: "flex", alignItems: "center", gap: 10 }}>
+                  <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.07em", textTransform: "uppercase", color: B.midBrown, flexShrink: 0 }}>
+                    Zoom
+                  </div>
+                  <input
+                    type="range"
+                    min={1}
+                    max={2.5}
+                    step={0.05}
+                    value={photoCrop.zoom}
+                    onChange={(e) => setPhotoCrop((p) => ({ ...p, zoom: parseFloat(e.target.value) }))}
+                    style={{ flex: 1, accentColor: B.saddleBrown }}
+                  />
+                  <div style={{ fontSize: 12, fontFamily: "monospace", color: B.darkBrown, minWidth: 38, textAlign: "right" }}>
+                    {photoCrop.zoom.toFixed(2)}×
+                  </div>
+                </div>
+                <div style={{ width: 1, alignSelf: "stretch", background: B.divider }} />
+                <button
+                  onClick={() => setPhotoCrop(DEFAULT_CROP)}
+                  style={{
+                    padding: "5px 12px",
+                    fontSize: 12,
+                    fontWeight: 600,
+                    background: "#fff",
+                    color: B.midBrown,
+                    border: `1.5px solid ${B.divider}`,
+                    borderRadius: 6,
+                    cursor: "pointer",
+                    fontFamily: "inherit",
+                    flexShrink: 0,
+                  }}
+                >
+                  Reset
+                </button>
+              </div>
+            )}
+
+            <button
+              onClick={handleExportSpot}
+              disabled={exporting || !selectedSpot}
+              style={{
+                width: "100%",
+                padding: "14px 0",
+                background: exporting ? B.midBrown : B.darkBrown,
+                color: B.cream,
+                border: "none",
+                borderRadius: 12,
+                fontSize: 14,
+                fontWeight: 600,
+                cursor: exporting ? "not-allowed" : "pointer",
+                fontFamily: "inherit",
+                letterSpacing: "0.5px",
+                transition: "background 0.2s",
+              }}
+            >
+              {exporting ? "Exporting..." : `Export "${selectedSpot?.name}" as 1080×1440 PNG`}
+            </button>
+          </>
+        )}
+
+        {/* ── CAROUSEL MODE ────────────────────────────────────────────────── */}
+        {mode === "carousel" && (
+          <>
+            {/* Carousel selector */}
+            <div style={{ marginBottom: 20 }}>
+              <label
+                htmlFor="carousel-select"
+                style={{ display: "block", fontSize: 12, fontWeight: 600, color: B.midBrown, marginBottom: 8, textTransform: "uppercase", letterSpacing: "1px" }}
+              >
+                Select carousel
+              </label>
+              <select
+                id="carousel-select"
+                value={selectedCarouselId}
+                onChange={(e) => setSelectedCarouselId(e.target.value)}
+                style={{
+                  width: "100%",
+                  padding: "10px 14px",
+                  border: `1.5px solid ${B.divider}`,
+                  borderRadius: 10,
+                  background: "#fff",
+                  fontSize: 15,
+                  fontFamily: "inherit",
+                  color: B.darkBrown,
+                  outline: "none",
+                  cursor: "pointer",
+                  appearance: "auto",
+                }}
+              >
+                <optgroup label="Roll Style Guides">
+                  {CAROUSELS.filter((c) => c.category === "roll-style").map((c) => (
+                    <option key={c.id} value={c.id}>{c.label}</option>
+                  ))}
+                </optgroup>
+                <optgroup label="Neighborhood Guides">
+                  {CAROUSELS.filter((c) => c.category === "neighborhood").map((c) => (
+                    <option key={c.id} value={c.id}>{c.label}</option>
+                  ))}
+                </optgroup>
+              </select>
+            </div>
+
+            {/* Slide navigator */}
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 12,
+                marginBottom: 14,
+                padding: "10px 16px",
+                background: "#fff",
+                borderRadius: 10,
+                border: `1px solid ${B.divider}`,
+              }}
+            >
+              <button
+                onClick={() => setSlideIndex((i) => Math.max(0, i - 1))}
+                disabled={slideIndex === 0}
+                style={{
+                  width: 32,
+                  height: 32,
+                  borderRadius: 6,
+                  border: `1.5px solid ${B.divider}`,
+                  background: "#fff",
+                  color: B.darkBrown,
+                  fontSize: 16,
+                  cursor: slideIndex === 0 ? "not-allowed" : "pointer",
+                  opacity: slideIndex === 0 ? 0.35 : 1,
+                  fontFamily: "inherit",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0,
+                }}
+              >
+                ←
+              </button>
+
+              {/* Dots */}
+              <div style={{ display: "flex", gap: 6, flex: 1, justifyContent: "center", flexWrap: "wrap" }}>
+                {selectedCarousel.slides.map((s, i) => (
+                  <button
+                    key={i}
+                    onClick={() => setSlideIndex(i)}
+                    title={s.type === "title" ? "Title" : s.type === "cta" ? "CTA" : s.headline}
+                    style={{
+                      width: i === slideIndex ? 24 : 10,
+                      height: 10,
+                      borderRadius: 5,
+                      border: "none",
+                      background: i === slideIndex
+                        ? B.saddleBrown
+                        : s.type === "title" || s.type === "cta"
+                          ? B.midBrown
+                          : B.divider,
+                      cursor: "pointer",
+                      padding: 0,
+                      transition: "width 0.15s, background 0.15s",
+                      flexShrink: 0,
+                    }}
+                  />
+                ))}
+              </div>
+
+              <button
+                onClick={() => setSlideIndex((i) => Math.min(totalSlides - 1, i + 1))}
+                disabled={slideIndex === totalSlides - 1}
+                style={{
+                  width: 32,
+                  height: 32,
+                  borderRadius: 6,
+                  border: `1.5px solid ${B.divider}`,
+                  background: "#fff",
+                  color: B.darkBrown,
+                  fontSize: 16,
+                  cursor: slideIndex === totalSlides - 1 ? "not-allowed" : "pointer",
+                  opacity: slideIndex === totalSlides - 1 ? 0.35 : 1,
+                  fontFamily: "inherit",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0,
+                }}
+              >
+                →
+              </button>
+
+              <div
+                style={{
+                  fontSize: 11,
+                  fontWeight: 700,
+                  color: B.cream,
+                  background: currentSlide?.type === "title" || currentSlide?.type === "cta" ? B.saddleBrown : B.midBrown,
+                  padding: "3px 10px",
+                  borderRadius: 20,
+                  textTransform: "uppercase",
+                  letterSpacing: "0.5px",
+                  flexShrink: 0,
+                }}
+              >
+                {currentSlide?.type === "title" ? "Title" : currentSlide?.type === "cta" ? "CTA" : `Slide ${slideIndex}`}
+              </div>
+            </div>
+
+            {/* Preview */}
+            <div
+              ref={wrapperRef}
+              style={{
+                borderRadius: 16,
+                overflow: "hidden",
+                border: `1px solid ${B.divider}`,
+                marginBottom: 12,
+                background: B.cream,
+              }}
+            >
+              <div ref={previewRef} style={{ width: 1080, height: 1350 }}>
+                <CarouselSlideCard carousel={selectedCarousel} slideIndex={slideIndex} />
+              </div>
+            </div>
+
+            {/* Caption */}
+            <div
+              style={{
+                marginBottom: 12,
+                padding: "16px 20px",
+                background: "#fff",
+                borderRadius: 10,
+                border: `1px solid ${B.divider}`,
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
+                <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.07em", textTransform: "uppercase", color: B.midBrown }}>
+                  Caption
+                </div>
+                <button
+                  onClick={copyCaption}
+                  style={{
+                    padding: "4px 12px",
+                    fontSize: 11,
+                    fontWeight: 600,
+                    background: captionCopied ? "#dcfce7" : B.warmTan,
+                    color: captionCopied ? "#166534" : B.saddleBrown,
+                    border: "none",
+                    borderRadius: 6,
+                    cursor: "pointer",
+                    fontFamily: "inherit",
+                    transition: "background 0.2s, color 0.2s",
+                  }}
+                >
+                  {captionCopied ? "Copied!" : "Copy"}
+                </button>
+              </div>
+              <pre
+                style={{
+                  fontSize: 13,
+                  color: B.darkBrown,
+                  whiteSpace: "pre-wrap",
+                  fontFamily: "inherit",
+                  margin: 0,
+                  lineHeight: 1.6,
+                }}
+              >
+                {selectedCarousel.caption}
+              </pre>
+            </div>
+
+            {/* Export buttons */}
+            <div style={{ display: "flex", gap: 10 }}>
+              <button
+                onClick={() => handleExportSlide(slideIndex)}
+                disabled={exporting}
+                style={{
+                  flex: 1,
+                  padding: "13px 0",
+                  background: exporting ? B.midBrown : B.warmTan,
+                  color: exporting ? B.cream : B.saddleBrown,
+                  border: `1.5px solid ${B.divider}`,
+                  borderRadius: 12,
+                  fontSize: 13,
+                  fontWeight: 600,
+                  cursor: exporting ? "not-allowed" : "pointer",
+                  fontFamily: "inherit",
+                  letterSpacing: "0.3px",
+                }}
+              >
+                Export this slide
+              </button>
+              <button
+                onClick={handleExportAll}
+                disabled={exporting}
+                style={{
+                  flex: 2,
+                  padding: "13px 0",
+                  background: exporting ? B.midBrown : B.darkBrown,
+                  color: B.cream,
+                  border: "none",
+                  borderRadius: 12,
+                  fontSize: 13,
+                  fontWeight: 600,
+                  cursor: exporting ? "not-allowed" : "pointer",
+                  fontFamily: "inherit",
+                  letterSpacing: "0.3px",
+                }}
+              >
+                {exporting ? "Exporting..." : `Export all ${totalSlides} slides`}
+              </button>
+            </div>
+          </>
+        )}
       </div>
 
-      {/* Hidden full-size card for export — off-screen, not scaled */}
-      <div
-        style={{
-          position: "fixed",
-          left: -2000,
-          top: 0,
-          pointerEvents: "none",
-          zIndex: -1,
-        }}
-      >
-        <div ref={exportRef} style={{ width: 1080, height: 1080 }}>
-          {selectedSpot && <IGCard spot={selectedSpot} />}
+      {/* Hidden full-size card for export */}
+      <div style={{ position: "fixed", left: -2000, top: 0, pointerEvents: "none", zIndex: -1 }}>
+        <div ref={exportRef} style={{ width: 1080, height: mode === "carousel" ? 1350 : 1440 }}>
+          {mode === "spot" && selectedSpot && (
+            <IGCard spot={selectedSpot} photoCrop={photoCrop} />
+          )}
+          {mode === "carousel" && (
+            <CarouselSlideCard carousel={selectedCarousel} slideIndex={exportSlideIndex} />
+          )}
         </div>
       </div>
     </div>

@@ -1,6 +1,6 @@
 # cinnamonrolls.nyc
 
-The ultimate map of NYC's best cinnamon rolls. An interactive map of every great spot across all five boroughs — find one near you, save your favourites, or let us surprise you.
+An interactive map of NYC's best cinnamon rolls — find one near you, save your favourites, or let the site surprise you. Built to be replicated for other cities.
 
 **Live:** https://cinnamonrolls.nyc
 
@@ -10,12 +10,12 @@ The ultimate map of NYC's best cinnamon rolls. An interactive map of every great
 
 | Layer | Choice |
 |---|---|
-| Frontend | Next.js 16 (App Router, TypeScript, Tailwind CSS 4) |
+| Frontend | Next.js (App Router, TypeScript strict) |
 | Map | Mapbox GL JS |
 | Database | Supabase (Postgres) |
 | Hosting | Vercel |
 | Email | Resend |
-| Analytics | GA4 + GTM + Supabase event log |
+| Analytics | GA4 + Supabase event log |
 
 ---
 
@@ -23,113 +23,123 @@ The ultimate map of NYC's best cinnamon rolls. An interactive map of every great
 
 ```bash
 npm install
-npm run dev
-```
-
-Open [http://localhost:3000](http://localhost:3000).
-
-### Environment variables
-
-Copy `.env.local.example` or set these in Vercel:
-
-```
-NEXT_PUBLIC_MAPBOX_TOKEN=           # Mapbox access token
-NEXT_PUBLIC_SUPABASE_URL=           # Supabase project URL
-NEXT_PUBLIC_SUPABASE_ANON_KEY=      # Supabase anon key (public)
-SUPABASE_SERVICE_ROLE_KEY=          # Supabase service role key (server-side only)
-ADMIN_TOKEN=                        # Admin dashboard password
-GOOGLE_PLACES_API_KEY=              # Google Places API (enrichment script only)
-RESEND_API_KEY=                     # Resend email API (submission notifications)
-NOTIFY_WEBHOOK_SECRET=              # Supabase webhook secret for /api/notify
-NEXT_PUBLIC_GTM_ID=                 # Google Tag Manager container ID
-NEXT_PUBLIC_GA4_MEASUREMENT_ID=     # GA4 measurement ID
-```
-
----
-
-## Key Commands
-
-```bash
-npm run dev          # dev server on :3000
-npm run build        # production build + type check
+npm run dev        # http://localhost:3000
+npm run build      # production build + type check
 vercel --prod --yes  # deploy to production
 ```
 
-### Add a new location
+### Environment variables
 
-1. Insert a row in Supabase Table Editor (`locations` table, `status = 'active'`)
-2. Run the enrichment script to pull Google Places data:
-   ```bash
-   npx tsx --env-file=.env.local scripts/enrich-google-places.ts
-   ```
+```
+NEXT_PUBLIC_MAPBOX_TOKEN=
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_ANON_KEY=
+SUPABASE_SERVICE_ROLE_KEY=
+ADMIN_TOKEN=
+GOOGLE_PLACES_API_KEY=
+RESEND_API_KEY=
+NOTIFY_WEBHOOK_SECRET=
+NEXT_PUBLIC_GA4_MEASUREMENT_ID=
+NOTIFY_EMAIL=                      # optional, defaults to papa.olivia@gmail.com
+```
 
 ### Run a migration
 
-Paste the SQL file contents into Supabase → Database → SQL Editor → New query → Run.
-Migration files live in `supabase/migrations/`.
+Paste the SQL from `supabase/migrations/` into Supabase → Database → SQL Editor → New query → Run. Run in order (001 → 015).
 
 ---
 
-## Project structure
+## Project Structure
 
 ```
-app/                        # Next.js App Router pages
-  page.tsx                  # Homepage (map)
-  layout.tsx                # Root layout: GTM snippet, fonts, footer, ErrorBoundary
-  not-found.tsx             # Custom 404 page
-  about/                    # About + contact form
-  submit/                   # Add a spot / suggest an edit
-  locations/[slug]/         # Individual bakery pages (SEO)
-  boroughs/[slug]/          # Borough pages (SEO)
-  neighborhoods/[slug]/     # Neighborhood pages (SEO)
-  ig-generator/             # Internal tool for generating Instagram content
-  admin-opdl-stfrancis/     # Password-protected admin dashboard
-  api/notify/               # Webhook endpoint: Supabase → Resend email notifications
-  api/auth-ig/              # Instagram auth helper
-  api/admin-opdl-stfrancis/ # Admin API routes (submissions, locations, logout)
-  sitemap.ts                # Dynamic sitemap (all pages)
-  robots.ts                 # robots.txt
-  opengraph-image.tsx       # Dynamic OG image
+app/
+  page.tsx                          # Homepage (map)
+  layout.tsx                        # Root layout: GA4 snippet, fonts, footer, ErrorBoundary
+  not-found.tsx                     # Custom 404
+  about/                            # About + contact form
+  submit/                           # Add a spot / suggest an edit
+  today/                            # All spots open today
+  pop-ups/                          # Pop-up spots (ignores visible, queries by location_type)
+  locations/[slug]/                 # Individual bakery pages (SEO, reviews)
+  guides/
+    page.tsx                        # Guides index
+    [slug]/page.tsx                 # Borough/neighborhood/dietary guides (template)
+    best-cinnamon-rolls-nyc/        # Flagship NYC guide (standalone)
+    best-value-cinnamon-rolls-nyc/  # Price guide (standalone)
+    types-of-cinnamon-rolls/        # Roll style education (standalone)
+  ig-generator/                     # Internal Instagram post generator
+  admin-opdl-stfrancis/             # Admin dashboard (password-protected)
+    categorize/                     # Set roll_style, frosting_types, dietary flags
+  api/
+    reviews/                        # GET approved reviews, POST new review
+    notify/                         # Supabase webhook → Resend email
+    auth-ig/                        # Instagram auth helper
+    admin-opdl-stfrancis/           # Admin API routes (submissions, locations, reviews, logout)
+  sitemap.ts                        # Dynamic sitemap
+  robots.ts                         # robots.txt
+  opengraph-image.tsx               # OG image (1200×630)
 
 components/
-  Map.tsx                   # Mapbox map + pins + popups (core map component)
-  MapPageClient.tsx         # Map page state: filters, nearby, saved, search
-  Sidebar.tsx               # Desktop sidebar (location list, filters)
-  MobileBottomSheet.tsx     # Mobile bottom sheet (same content as sidebar)
-  MobileActionBar.tsx       # Mobile action bar (search, nearby, saved, surprise)
-  MobileFooter.tsx          # Mobile footer bar (Instagram + About links)
-  Footer.tsx                # Desktop footer bar
-  SearchPanel.tsx           # Filter panel (name, borough, neighborhood, type, day, rating)
-  Header.tsx                # Site header with location count
-  ErrorBoundary.tsx         # React error boundary (logs to Supabase error_logs)
-  OutboundLink.tsx          # <a> wrapper that fires outbound_click analytics event
-  AnalyticsInit.tsx         # Calls initAnalytics() on mount (session_start, web vitals)
-  LocationPageTracker.tsx   # Fires location_page_viewed on mount
-  BackToMapLink.tsx         # "← Back to map" link that fires location_to_map_nav
+  Map.tsx                           # Mapbox map, pins, popups
+  MapPageClient.tsx                 # Map page state: filters, nearby, saved, search
+  Sidebar.tsx                       # Desktop sidebar
+  MobileBottomSheet.tsx             # Mobile bottom sheet
+  MobileActionBar.tsx               # Mobile action bar
+  SearchPanel.tsx                   # Filter panel
+  Header.tsx                        # Site header with location count
+  Footer.tsx                        # Desktop footer
+  MobileFooter.tsx                  # Mobile footer
+  GuideSpotCard.tsx                 # Featured spot card used in guides
+  LocationRow.tsx                   # Compact spot row used in guide "more" sections
+  ReviewsSection.tsx                # Visitor reviews display + submission form (client)
+  ShareButton.tsx                   # Web Share API / clipboard fallback
+  ErrorBoundary.tsx                 # React error boundary
+  OutboundLink.tsx                  # External link wrapper (fires analytics event)
+  AnalyticsInit.tsx                 # session_start + web vitals on mount
+  LocationPageTracker.tsx           # location_page_viewed on mount
+  BackToMapLink.tsx                 # "← Back to map" link with analytics
 
 lib/
-  analytics.ts              # trackEvent(), logError(), initAnalytics(), debounce()
-  supabase.ts               # Supabase client (anon key)
-  supabase-admin.ts         # Supabase admin client (service role)
-  location-slug.ts          # Slug generation for /locations/[slug] URLs
+  supabase.ts                       # Supabase anon client
+  supabase-admin.ts                 # Supabase service role client
+  analytics.ts                      # trackEvent(), logError(), initAnalytics()
+  location-slug.ts                  # Slug generation for /locations/[slug] URLs
 
-supabase/migrations/        # Append-only SQL schema migrations (001–006)
-scripts/                    # One-off enrichment + data fix scripts (not run at runtime)
-  seed.ts / seed-batch2-5.ts         # Initial + incremental location seeding
-  enrich-google-places.ts            # Pull google_place_id, google_rating, google_hours
-  enrich-review-count.ts             # Pull google_review_count
-  fix-em-dashes.ts / fix-mentions.ts / fix-places.ts  # Data cleanup scripts
-  check-data.ts / check-mentions.ts  # Data QA scripts
-  review-plan.py                     # Plan review helper (used in PROCESS.md heavy mode)
-tasks/todo.md               # Task tracker, session log, lessons learned
-SPEC.md                     # Product + technical specification
-PROCESS.md                  # How we work together
+supabase/migrations/                # Append-only SQL schema files (001–015)
+scripts/                            # One-off enrichment + data fix scripts
+tasks/todo.md                       # Session log, task tracker, lessons learned
+SPEC.md                             # Full product + technical specification
+PROCESS.md                          # Working process and rules
 ```
+
+---
+
+## Key Operations
+
+### Add a new NYC location
+
+1. Insert a row in Supabase Table Editor (`locations` table, `visible = true`)
+2. Required: `name`, `latitude`, `longitude`
+3. Verify coordinates on Google Maps before inserting
+4. Run Google Places enrichment:
+   ```bash
+   npx tsx --env-file=.env.local scripts/enrich-google-places.ts
+   ```
+5. Set `roll_style`, `frosting_types`, dietary flags via admin: `/admin-opdl-stfrancis/categorize`
+
+### Add a new guide
+
+1. Add `GuideConfig` to `GUIDES` in `app/guides/[slug]/page.tsx`
+2. Add to `GUIDE_LABELS` and `RELATED` in same file
+3. Add card to `app/guides/page.tsx`
+4. Add URL to `app/sitemap.ts`
+
+See `SPEC.md → Guide System` for full details.
 
 ---
 
 ## Docs
 
-- [`SPEC.md`](./SPEC.md) — product spec, data model, architecture
+- [`SPEC.md`](./SPEC.md) — full product + technical specification, data model, expansion guide
 - [`PROCESS.md`](./PROCESS.md) — working process and rules
-- [`tasks/todo.md`](./tasks/todo.md) — task tracker, lessons, session log
+- [`tasks/todo.md`](./tasks/todo.md) — session log, task tracker, lessons learned

@@ -129,6 +129,14 @@ const NEIGHBORHOOD_GUIDES = [
     description:
       "Little Red Kitchen Bake Shop — the neighborhood's standout, a sell-out-fast weekend bakery worth planning around.",
   },
+  {
+    slug: "best-cinnamon-rolls-carroll-gardens",
+    href: "/guides/best-cinnamon-rolls-carroll-gardens",
+    title: "Carroll Gardens",
+    borough: "Brooklyn",
+    description:
+      "Winner's original Carroll Gardens location — a daily-baked classic cream cheese swirl built on years of neighborhood regulars.",
+  },
 ];
 
 const guidesJsonLd = {
@@ -150,6 +158,7 @@ const guidesJsonLd = {
         ...BOROUGH_GUIDES.map((g) => ({ "@type": "Article", "name": g.title, "url": `https://cinnamonrolls.nyc${g.href}` })),
         ...NEIGHBORHOOD_GUIDES.map((g) => ({ "@type": "Article", "name": `Best Cinnamon Rolls in ${g.title}, NYC`, "url": `https://cinnamonrolls.nyc${g.href}` })),
         { "@type": "Article", "name": "Types of Cinnamon Rolls", "url": "https://cinnamonrolls.nyc/guides/types-of-cinnamon-rolls" },
+        { "@type": "Article", "name": "Best Value Cinnamon Rolls in NYC", "url": "https://cinnamonrolls.nyc/guides/best-value-cinnamon-rolls-nyc" },
       ],
     },
     {
@@ -244,6 +253,22 @@ export default async function GuidesIndexPage() {
                 </Link>
               ))}
             </div>
+          </section>
+
+          {/* Price guide */}
+          <section style={{ marginBottom: 52 }}>
+            <h2 style={{ fontSize: 13, fontWeight: 700, letterSpacing: "0.06em", color: "#9C6B3C", margin: "0 0 16px", textTransform: "uppercase" }}>
+              By Price
+            </h2>
+            <Link href="/guides/best-value-cinnamon-rolls-nyc" style={{ textDecoration: "none" }}>
+              <div style={{ background: "#fff", borderRadius: 10, border: "1px solid rgba(139,69,19,0.12)", padding: "18px 20px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: 16, fontWeight: 700, color: "var(--cr-brown-dark)", marginBottom: 4 }}>Best Value Cinnamon Rolls in NYC</div>
+                  <div style={{ fontSize: 13, color: "#7A4010", lineHeight: 1.5 }}>From $5 standouts at Barachou and Bakeri to $10 hand-finished rolls at Spirals — the best NYC cinnamon rolls at every price point.</div>
+                </div>
+                <span style={{ fontSize: 16, color: "rgba(139,69,19,0.4)", flexShrink: 0 }}>→</span>
+              </div>
+            </Link>
           </section>
 
           {/* Style guides */}

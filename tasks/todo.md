@@ -2,8 +2,8 @@
 
 ## Current State
 
-**Last updated:** 2026-04-08
-**Last session summary:** (1) IG Post Generator rewritten — `html-to-image` toPng() on hidden 1080×1080 div, card as React JSX not innerHTML, review quote deduplication, filename `{slug}-{neighborhood}-ig.png`. (2) Full photo system: DB migrations (009_photo, 010_google_photos), Google Places enrichment script, admin photo picker page, own photo upload with HEIC→JPEG conversion via `heic-convert` + `sharp`, CSP updated for lh3/supabase. (3) Pop-ups page fix: removed `.eq("visible", true)` — page now shows all `location_type = 'Pop-up'` spots regardless of map visibility. Architecture settled: `visible` = on map + counted in header; `/pop-ups` page ignores `visible` and queries by `location_type` only. No new DB column needed.
+**Last updated:** 2026-04-09
+**Last session summary:** (1) SEO sprint: all guide JSON-LD converted to `@graph` (Article + BreadcrumbList + FAQPage), ISO 8601 dates with timezone, `image` + `author` fields added. FAQPage schema + visible `<details>` accordions on NYC, Manhattan, Brooklyn guides. (2) Price data: `price_approx` column (migration 014), 14 NYC spots seeded, shown on GuideSpotCard + LocationRow + location pages. (3) New guides: Bed-Stuy, Park Slope, South Slope, Carroll Gardens neighborhood guides; standalone price guide at `/guides/best-value-cinnamon-rolls-nyc` (tiers: under $6 / $6–$8 / splurge). (4) DB cleanup: deleted Ole & Steen em-dash duplicate, standardized all 5 O&S locations (notes, website, instagram, google_review_count). (5) Rating + price `fontWeight` unified to 600 across GuideSpotCard + LocationRow. (6) SPEC.md + README.md fully rewritten to reflect current state and expansion architecture.
 
 **Status: LIVE at https://cinnamonrolls.nyc** 🎉
 
